@@ -1,0 +1,12 @@
+# 빌드 중 만들어지는 것들 (CI에서 매번 새로 만듭니다)
+node_modules/
+android/
+www/
+dist/
+docs/quotes.json
+
+# 도구·OS 캐시
+.cache/
+.DS_Store
+Thumbs.db
+*.log

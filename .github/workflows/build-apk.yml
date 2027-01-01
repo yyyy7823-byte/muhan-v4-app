@@ -1,0 +1,96 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'docs/**'
+      - 'scripts/**'
+      - 'android-assets/**'
+      - 'package.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build installable debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
+
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Prepare web assets (docs -> www + latest quotes snapshot)
+        run: |
+          python3 scripts/update_quotes.py || true
+          node scripts/copy-docs.js
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Apply app icon and splash
+        run: |
+          RES=android/app/src/main/res
+          cp -f android-assets/values/ic_launcher_background.xml "$RES/values/ic_launcher_background.xml"
+          for d in android-assets/mipmap-*; do
+            n=$(basename "$d")
+            if [ -d "$RES/$n" ]; then cp -f "$d"/*.png "$RES/$n/"; fi
+          done
+          for d in android-assets/drawable*; do
+            n=$(basename "$d")
+            if [ -d "$RES/$n" ]; then cp -f "$d"/*.png "$RES/$n/"; fi
+          done
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Collect APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/무한매수법-v4.apk"
+          ls -lh "dist/무한매수법-v4.apk"
+          if [ -f android/app/build/outputs/apk/debug/output-metadata.json ]; then
+            cat android/app/build/outputs/apk/debug/output-metadata.json
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: muhan-v4-apk
+          path: dist/무한매수법-v4.apk
+          if-no-files-found: error
+          retention-days: 90

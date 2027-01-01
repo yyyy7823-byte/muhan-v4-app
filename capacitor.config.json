@@ -1,0 +1,13 @@
+{
+  "appId": "com.muhanv4.app",
+  "appName": "무한매수법 V4",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "muhan-v4-standalone",
+  "version": "1.0.0",
+  "private": true,
+  "description": "무한매수법 4.0 독립 PWA·Android 앱 (개인 데이터 미포함, 모든 기록은 기기에만 저장)",
+  "license": "MIT",
+  "scripts": {
+    "prepare:www": "node scripts/copy-docs.js",
+    "android:add": "cap add android",
+    "android:sync": "cap sync android",
+    "apk": "cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11"
+  }
+}
